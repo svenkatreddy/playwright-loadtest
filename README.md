@@ -1,6 +1,6 @@
 # playwright-loadtest
 
-[![Build Status](https://travis-ci.org/svenkatreddy/playwright-loadtest.svg?branch=master)](https://travis-ci.org/svenkatreddy/playwright-loadtest)
+[![CI](https://github.com/svenkatreddy/playwright-loadtest/actions/workflows/ci.yml/badge.svg)](https://github.com/svenkatreddy/playwright-loadtest/actions/workflows/ci.yml)
 
 [![NPM](https://nodei.co/npm/playwright-loadtest.png?stars=true)](https://nodei.co/npm/playwright-loadtest/)
 
