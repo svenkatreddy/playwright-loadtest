@@ -1,13 +1,13 @@
 {
   "name": "playwright-loadtest",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "loadtest playwright script using node",
   "main": "index.js",
   "directories": {
     "test": "test"
   },
   "scripts": {
-    "test": "mocha ./test/index-test.js"
+    "test": "mocha ./test/index-test.js ./test/loadtest-test.js"
   },
   "repository": {
     "type": "git",
