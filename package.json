@@ -1,6 +1,6 @@
 {
   "name": "playwright-loadtest",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "loadtest playwright script using node",
   "main": "index.js",
   "directories": {
@@ -45,7 +45,7 @@
     "ultimate-chai": "^4.1.1"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12.0"
   },
   "files": [
     "index.js",
