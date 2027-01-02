@@ -33,7 +33,8 @@ describe('loadtest options', function () {
   this.timeout(15000);
 
   before(() => {
-    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright-loadtest-test-'));
+    // A space in the path proves the script runs without a shell splitting it.
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playwright loadtest test-'));
   });
 
   after(() => {
@@ -61,6 +62,24 @@ describe('loadtest options', function () {
     // The second sample still ran after the first one failed.
     assert.equal(results.sample2.concurrency['1'].status, 'failed');
     assert.deepEqual(results.summary, { total: 2, succeeded: 0, failed: 2, timedOut: 0 });
+  });
+
+  it('caps captured output and marks it truncated', async () => {
+    const file = writeScript('chatty.js',
+      "console.log('x'.repeat(5000));\nconsole.error('y'.repeat(5000));\n");
+    const results = await startLoadTest({ file, samplesRequested: 1, concurrencyRequested: 1 });
+    const entry = results.sample1.concurrency['1'];
+    assert.equal(entry.status, 'success');
+    assert.ok(entry.stdout.endsWith('... (truncated)'));
+    assert.ok(entry.stderr.endsWith('... (truncated)'));
+  });
+
+  it('rejects timer values above the setTimeout maximum', () => {
+    const file = writeScript('ok2.js', '');
+    assert.throws(
+      () => startLoadTest({ file, timeout: 2147483648 }),
+      /timeout must be a number/
+    );
   });
 
   it('does not fail an instance just for writing to stderr', async () => {

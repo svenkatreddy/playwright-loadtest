@@ -2,7 +2,7 @@
 
 const createDebug = require('debug');
 const debug = createDebug('playwright-loadtest');
-const execFile = require('child_process').execFile;
+const spawn = require('child_process').spawn;
 const perf = require('execution-time')();
 
 const defaultOptions = {
@@ -35,8 +35,12 @@ const capOutput = (text) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// setTimeout clamps anything above this to 1ms, so reject it up front
+// instead of firing almost immediately.
+const MAX_TIMER_MS = 2147483647;
+
 const checkNonNegativeNumber = (name, value) => {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_TIMER_MS) {
     throw new TypeError(`${name} must be a number of milliseconds, 0 or more`);
   }
 };
@@ -77,21 +81,46 @@ const executeTheCommand = async function ({
     let timedOut = false;
     let killTimer = null;
     let forceKillTimer = null;
+    let stdout = '';
+    let stderr = '';
 
-    // Run the script directly, without a shell, so a timeout kill reaches
-    // the script itself.
-    const child = execFile(process.execPath, [file], function (error, stdout, stderr) {
+    // Run the script directly, without a shell, in its own process group
+    // so a timeout kill reaches browsers and workers it spawned too.
+    // Output is streamed and drained, keeping only the first chunk we
+    // report, so a chatty script cannot fail on a buffer limit.
+    const child = spawn(process.execPath, [file], { detached: true });
+    const keep = (current, chunk) =>
+      current.length > MAX_CAPTURED_OUTPUT ? current : current + chunk;
+    child.stdout.on('data', (chunk) => { stdout = keep(stdout, chunk); });
+    child.stderr.on('data', (chunk) => { stderr = keep(stderr, chunk); });
+
+    const killTree = (signal) => {
+      try {
+        process.kill(-child.pid, signal);
+      } catch (err) {
+        try { child.kill(signal); } catch (ignored) { /* already gone */ }
+      }
+    };
+
+    child.on('error', (error) => {
       if (killTimer) clearTimeout(killTimer);
       if (forceKillTimer) clearTimeout(forceKillTimer);
+      resolve({ error, stdout, stderr, timedOut });
+    });
+    child.on('close', (code, signal) => {
+      if (killTimer) clearTimeout(killTimer);
+      if (forceKillTimer) clearTimeout(forceKillTimer);
+      const error = code === 0 && !signal
+        ? null
+        : Object.assign(new Error(`instance exited with code ${code}`), { code, signal });
       resolve({ error, stdout, stderr, timedOut });
     });
 
     if (timeout > 0) {
       killTimer = setTimeout(() => {
         timedOut = true;
-        child.kill('SIGTERM');
-        // Give the script a moment to shut down, then force it.
-        forceKillTimer = setTimeout(() => child.kill('SIGKILL'), 2000);
+        killTree('SIGTERM');
+        forceKillTimer = setTimeout(() => killTree('SIGKILL'), 2000);
         if (forceKillTimer.unref) forceKillTimer.unref();
       }, timeout);
     }

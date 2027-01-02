@@ -13,8 +13,14 @@ const concurrencyRequested = argv.c || 1;
 // --silent and --silent=true both turn logs off, --silent=false keeps them on.
 const silent = argv.silent === true || argv.silent === 'true';
 const outputFile = argv.outputFile;
-const timeout = argv.timeout === undefined ? 0 : Number(argv.timeout);
-const delay = argv.delay === undefined ? 0 : Number(argv.delay);
+// A bare --timeout or --timeout= is a typo, not 1 or 0.
+const parseMs = (value) => {
+  if (value === undefined) return 0;
+  if (typeof value === 'boolean' || value === '') return NaN;
+  return Number(value);
+};
+const timeout = parseMs(argv.timeout);
+const delay = parseMs(argv.delay);
 
 if (!file) {
   console.error('cannot find --file option');
@@ -22,13 +28,13 @@ if (!file) {
   return;
 }
 
-if (!Number.isFinite(timeout) || timeout < 0) {
+if (!Number.isFinite(timeout) || timeout < 0 || timeout > 2147483647) {
   console.error('--timeout must be a number of milliseconds, 0 or more');
   process.exitCode = 1;
   return;
 }
 
-if (!Number.isFinite(delay) || delay < 0) {
+if (!Number.isFinite(delay) || delay < 0 || delay > 2147483647) {
   console.error('--delay must be a number of milliseconds, 0 or more');
   process.exitCode = 1;
   return;

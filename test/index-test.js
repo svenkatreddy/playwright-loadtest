@@ -1,22 +1,32 @@
-
 const expect = require('ultimate-chai').expect;
 const mock = require('mock-require');
 const sinon = require('sinon');
-const execStub = sinon.sandbox.create().stub();
-mock('child_process', { execFile: execStub });
+const { EventEmitter } = require('events');
+
+// Fake child process: enough surface for index.js to run one instance.
+const spawnStub = sinon.stub().callsFake(() => {
+  const child = new EventEmitter();
+  child.pid = 424242;
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.kill = () => {};
+  process.nextTick(() => child.emit('close', 0, null));
+  return child;
+});
+mock('child_process', { spawn: spawnStub });
 
 process.argv.push("--file=./test/basic.js");
-process.env.DEBUG = 'playwright-loadtest'; 
+process.env.DEBUG = 'playwright-loadtest';
 const index = require('../bin');
 
 
 describe('index.js', () => {
   context('testing index', () => {
-    it('should call exec with command', (done) => {
-      expect(execStub).to.have.been.called();
-      expect(execStub).to.have.been.calledWith(process.execPath, ['./test/basic.js']);
+    it('should spawn the script without a shell', (done) => {
+      expect(spawnStub).to.have.been.called();
+      expect(spawnStub.firstCall.args[0]).to.equal(process.execPath);
+      expect(spawnStub.firstCall.args[1]).to.deep.equal(['./test/basic.js']);
       done();
     });
   });
 });
-  

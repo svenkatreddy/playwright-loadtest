@@ -77,11 +77,11 @@ please provide feedback or feature requests using issues link
 
 Every instance is reported in the results under its sample, with its timing
 plus a `status` of `success`, `failed`, or `timeout`, its `exitCode`, and the
-`error`, `stdout`, and `stderr` when there are any. Writing to stderr alone
+`error`, `stdout`, and `stderr` when there are any. Captured output is capped at 2,000 characters per stream, longer output ends with `... (truncated)`. Writing to stderr alone
 does not fail an instance, the exit code decides. A `summary` at the end of
 the results counts how many instances succeeded, failed, and timed out.
 
 The command line tool exits with code 1 when any instance fails or times out,
 and 0 when everything passes, so it can gate a CI job.
 
-Logs for each instance start and end are printed unless `--silent` is set.
+Logs for each instance start and end are printed unless `--silent` is true. `--silent=false` keeps them on.
