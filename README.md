@@ -30,6 +30,10 @@ This will run the specified playwright script once in chrome headless instance.
 
 `--outputFile` send performance results to output file
 
+`--timeout` milliseconds an instance may run before it is killed and reported as timed out. Default is no timeout.
+
+`--delay` milliseconds to wait between starting concurrent instances in a sample, so they ramp up instead of all starting at once. Default is 0.
+
     $ playwright-loadtest --s=100 --c=25 --file=sample.js
     
 This will run a total of 100 runs through the specified playwright script across 25 concurrent chrome headless instances.
@@ -47,6 +51,8 @@ This will run a total of 100 runs through the specified playwright script across
 
     $ playwright-loadtest --file=./test/sample.js  -s 100 -c 25 --outputFile=performance.json
 
+    $ playwright-loadtest --file=./test/sample.js  -s 10 -c 5 --timeout=30000 --delay=500
+
 
 ### use as node module 
 
@@ -55,6 +61,9 @@ This will run a total of 100 runs through the specified playwright script across
         file, // path to file
         samplesRequested: 2, // number of samples requested
         concurrencyRequested: 2, // number of concurrency requested
+        timeout: 30000, // optional, kill an instance after this many milliseconds
+        delay: 500, // optional, stagger instance starts by this many milliseconds
+        onInstanceLog: (event) => console.log(event), // optional, called on instance start and end
     });
     console.log(results);
     
@@ -63,3 +72,16 @@ This will run a total of 100 runs through the specified playwright script across
 
 please provide feedback or feature requests using issues link
 
+
+## Results and failures
+
+Every instance is reported in the results under its sample, with its timing
+plus a `status` of `success`, `failed`, or `timeout`, its `exitCode`, and the
+`error`, `stdout`, and `stderr` when there are any. Captured output is capped at 2,000 characters per stream, longer output ends with `... (truncated)`. Writing to stderr alone
+does not fail an instance, the exit code decides. A `summary` at the end of
+the results counts how many instances succeeded, failed, and timed out.
+
+The command line tool exits with code 1 when any instance fails or times out,
+and 0 when everything passes, so it can gate a CI job.
+
+Logs for each instance start and end are printed unless `--silent` is true. `--silent=false` keeps them on.
